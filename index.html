@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="SHATTER CORE — an addictive one-aim ricochet roguelite brick breaker with chain explosions, lightning arcs, fever mode, boss waves, and permanent upgrades." />
+  <meta name="theme-color" content="#101522" />
+  <title>SHATTER CORE</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101522'/%3E%3Crect x='14' y='14' width='20' height='20' rx='5' fill='%23ff7b54'/%3E%3Crect x='36' y='26' width='16' height='16' rx='4' fill='%23ffd166'/%3E%3Ccircle cx='22' cy='46' r='7' fill='%234de2c2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <canvas
+      id="game-canvas"
+      class="game-canvas"
+      role="application"
+      aria-label="Shatter Core game arena. Drag or move mouse and click to aim and launch orbs. Use Left and Right arrows and Space for keyboard play."
+      tabindex="0"
+    ></canvas>
+
+    <div id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Top HUD -->
+    <header class="hud" aria-label="Game status">
+      <div class="hud-left">
+        <div class="hud-wave-row">
+          <span class="hud-wave-label">WAVE</span>
+          <span id="hud-wave" class="hud-wave-num">1</span>
+          <span id="hud-boss-tag" class="pill pill-boss hidden">BOSS</span>
+          <span id="hud-fever-tag" class="pill pill-fever hidden">FEVER 2×</span>
+        </div>
+        <div class="hud-sub-row">
+          <span id="hud-score" class="hud-score">0</span>
+          <span id="hud-orbs" class="pill pill-orbs" title="Volley orbs">● <span id="hud-orb-count">2</span></span>
+          <span id="hud-combo" class="pill pill-combo hidden">0 HITS</span>
+        </div>
+        <div class="fever-track" aria-hidden="true" title="Fever meter">
+          <div id="fever-fill" class="fever-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="pill pill-gems" title="Total gems">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+            <path d="M12 2L20 9L12 22L4 9Z" fill="currentColor" />
+          </svg>
+          <span id="hud-gems">0</span>
+        </div>
+
+        <button id="btn-fast" class="pill-btn hidden" type="button" aria-label="Speed up or recall orbs" title="Speed up (Space / F)">
+          <span>2×</span>
+        </button>
+
+        <button id="btn-audio" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="false" title="Sound (M)">
+          <svg id="icon-audio-on" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="settings-panel" title="Settings">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button id="btn-pause" class="icon-btn hidden" type="button" aria-label="Pause game" title="Pause (P / Esc)">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1.2"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1.2"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Run Synergy Bar (bottom-left tiny icons) -->
+    <div id="synergy-bar" class="synergy-bar" aria-label="Active upgrades"></div>
+
+    <!-- Subtle first-shot hint -->
+    <div id="live-hint" class="live-hint hidden" aria-hidden="true">
+      Drag to aim · Release to unleash volley
+    </div>
+
+    <!-- Floating wave banner -->
+    <div id="wave-banner" class="wave-banner hidden" aria-hidden="true">
+      <span id="wave-banner-sub" class="wave-banner-sub">WAVE 5</span>
+      <span id="wave-banner-title" class="wave-banner-title">BOSS CORE</span>
+    </div>
+
+    <!-- Title Overlay (transparent over live demo ricochet arena) -->
+    <section id="overlay-title" class="overlay overlay-title" aria-label="Start screen">
+      <div class="title-stack">
+        <div class="eyebrow">RICOCHET ROGUELITE</div>
+        <h1 class="game-title">SHATTER<span class="title-accent">CORE</span></h1>
+        <p class="game-tagline">Aim once. Chain explosions, lightning, lasers &amp; 40+ orbs. <span>One more wave turns into an hour.</span></p>
+
+        <div class="title-cta-row">
+          <button id="btn-play" class="btn-primary" type="button">
+            <span>PLAY</span>
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="currentColor">
+              <path d="M7 4.5v15l12-7.5z"/>
+            </svg>
+          </button>
+          <button id="btn-workshop" class="btn-secondary btn-workshop" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L20 9L12 22L4 9Z" />
+            </svg>
+            <span>LAB</span>
+          </button>
+        </div>
+
+        <div class="controls-legend">
+          <kbd>Drag</kbd> / <kbd>Click</kbd> to aim
+          <span class="dot">·</span>
+          <kbd>←</kbd><kbd>→</kbd> + <kbd>Space</kbd>
+          <span class="dot">·</span>
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick upgrades
+        </div>
+
+        <div class="title-stats">
+          <div class="stat-chip">
+            <span class="stat-chip-label">Best Wave</span>
+            <span id="stat-best-wave" class="stat-chip-value">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-chip-label">Best Score</span>
+            <span id="stat-best-score" class="stat-chip-value">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-chip-label">Max Combo</span>
+            <span id="stat-best-combo" class="stat-chip-value">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upgrade Draft Overlay (Roguelite 1-of-3 card picker) -->
+    <section id="overlay-upgrade" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-heading">
+      <div class="upgrade-shell">
+        <p id="upgrade-kicker" class="card-kicker card-kicker-teal">WAVE CLEARED</p>
+        <h2 id="upgrade-heading" class="upgrade-title">CHOOSE AN UPGRADE</h2>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+        <p class="upgrade-hint">Click a card or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+      </div>
+    </section>
+
+    <!-- Permanent Gem Workshop Modal -->
+    <section id="overlay-workshop" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="workshop-title">
+      <div class="card card-wide">
+        <div class="workshop-head">
+          <div>
+            <p class="card-kicker card-kicker-gold">PERMANENT UPGRADES</p>
+            <h2 id="workshop-title" class="card-title-sm">CORE LAB</h2>
+          </div>
+          <div class="pill pill-gems pill-gems-lg">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M12 2L20 9L12 22L4 9Z" fill="currentColor" />
+            </svg>
+            <span id="workshop-gems">0</span>
+          </div>
+        </div>
+        <div id="workshop-list" class="workshop-list"></div>
+        <div class="card-actions row">
+          <button id="btn-workshop-play" class="btn-primary" type="button">PLAY NOW</button>
+          <button id="btn-workshop-close" class="btn-secondary" type="button">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="card">
+        <p class="card-kicker">PAUSED</p>
+        <h2 id="pause-title" class="card-title">WAVE <span id="pause-wave">1</span></h2>
+        <div class="card-actions">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
+          <button id="btn-pause-menu" class="btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="card">
+        <p class="card-kicker">BREACH DETECTED</p>
+        <h2 id="gameover-title" class="card-title">WAVE <span id="go-wave">1</span></h2>
+        <p id="go-record" class="record-pill hidden">NEW RECORD</p>
+
+        <div class="result-grid">
+          <div class="result-cell">
+            <span class="result-label">Score</span>
+            <span id="go-score" class="result-val">0</span>
+          </div>
+          <div class="result-cell">
+            <span class="result-label">Best Wave</span>
+            <span id="go-best-wave" class="result-val">1</span>
+          </div>
+          <div class="result-cell">
+            <span class="result-label">Max Combo</span>
+            <span id="go-combo" class="result-val">0</span>
+          </div>
+          <div class="result-cell">
+            <span class="result-label">Gems Earned</span>
+            <span id="go-gems" class="result-val val-gold">+0</span>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <button id="btn-retry" class="btn-primary" type="button">
+            <span>RUN AGAIN</span>
+            <kbd class="btn-kbd">R</kbd>
+          </button>
+          <button id="btn-go-lab" class="btn-secondary" type="button">SPEND GEMS IN LAB</button>
+          <button id="btn-go-menu" class="btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Drawer -->
+    <aside id="settings-panel" class="settings-panel hidden" aria-label="Game settings">
+      <div class="settings-header">
+        <span>Settings</span>
+        <button id="btn-settings-close" class="icon-btn icon-btn-sm" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <label class="toggle-row">
+        <span>Sound FX</span>
+        <input id="opt-sound" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Reduced Motion</span>
+        <input id="opt-reduced-motion" type="checkbox" />
+      </label>
+      <label class="toggle-row">
+        <span>High Contrast</span>
+        <input id="opt-high-contrast" type="checkbox" />
+      </label>
+      <button id="btn-reset-save" class="btn-danger-ghost" type="button">Reset Progress &amp; Gems</button>
+    </aside>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
